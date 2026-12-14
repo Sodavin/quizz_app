@@ -20,7 +20,9 @@ import { dashboard, home, leaderboard, login, register } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { index as quizzesIndex } from '@/routes/quizzes';
 export default function PublicLayout({ children }) {
-    const { auth, name } = usePage().props;
+    const page = usePage();
+    const { auth, name } = page.props;
+    const isAuthPage = page.component.startsWith('auth/');
     const { isCurrentUrl } = useCurrentUrl();
     const { resolvedAppearance, updateAppearance } = useAppearance();
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -202,8 +204,8 @@ export default function PublicLayout({ children }) {
                 )}
             </header>
 
-            <main className="flex-1">
-                <PageContentLoader variant="public">
+            <main className="flex flex-1 flex-col">
+                <PageContentLoader variant={isAuthPage ? 'compact' : 'public'}>
                     {children}
                 </PageContentLoader>
             </main>
