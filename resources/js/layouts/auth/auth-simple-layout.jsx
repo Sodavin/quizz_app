@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { PageContentLoader } from '@/components/page-skeleton';
 import { home } from '@/routes';
 export default function AuthSimpleLayout({ children, title, description }) {
     return (
@@ -24,7 +25,9 @@ export default function AuthSimpleLayout({ children, title, description }) {
                             </p>
                         </div>
                     </div>
-                    {children}
+                    <PageContentLoader variant="compact">
+                        {children}
+                    </PageContentLoader>
                 </div>
             </div>
         </div>

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import AppLogo from '@/components/app-logo';
+import { PageContentLoader } from '@/components/page-skeleton';
 import { Button } from '@/components/ui/button';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -201,7 +202,11 @@ export default function PublicLayout({ children }) {
                 )}
             </header>
 
-            <main className="flex-1">{children}</main>
+            <main className="flex-1">
+                <PageContentLoader variant="public">
+                    {children}
+                </PageContentLoader>
+            </main>
 
             <footer className="border-t border-border/70 bg-card/60">
                 <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
