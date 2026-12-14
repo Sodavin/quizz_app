@@ -38,7 +38,7 @@
         @fonts
 
         @viteReactRefresh
-        @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        @vite(['resources/css/app.css', 'resources/js/app.jsx', "resources/js/pages/{$page['component']}.jsx"])
         <x-inertia::head>
             <title>{{ config('app.name', 'QuizHub') }}</title>
         </x-inertia::head>

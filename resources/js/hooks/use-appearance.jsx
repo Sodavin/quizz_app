@@ -1,0 +1,73 @@
+import { useSyncExternalStore } from 'react';
+const listeners = new Set();
+let currentAppearance = 'light';
+const prefersDark = () => {
+    if (typeof window === 'undefined') {
+        return false;
+    }
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+};
+const setCookie = (name, value, days = 365) => {
+    if (typeof document === 'undefined') {
+        return;
+    }
+    const maxAge = days * 24 * 60 * 60;
+    document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax`;
+};
+const getStoredAppearance = () => {
+    if (typeof window === 'undefined') {
+        return 'light';
+    }
+    return localStorage.getItem('appearance') || 'light';
+};
+const isDarkMode = (appearance) => {
+    return appearance === 'dark' || (appearance === 'system' && prefersDark());
+};
+const applyTheme = (appearance) => {
+    if (typeof document === 'undefined') {
+        return;
+    }
+    const isDark = isDarkMode(appearance);
+    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+};
+const subscribe = (callback) => {
+    listeners.add(callback);
+    return () => listeners.delete(callback);
+};
+const notify = () => listeners.forEach((listener) => listener());
+const mediaQuery = () => {
+    if (typeof window === 'undefined') {
+        return null;
+    }
+    return window.matchMedia('(prefers-color-scheme: dark)');
+};
+const handleSystemThemeChange = () => applyTheme(currentAppearance);
+export function initializeTheme() {
+    if (typeof window === 'undefined') {
+        return;
+    }
+    if (!localStorage.getItem('appearance')) {
+        localStorage.setItem('appearance', 'light');
+        setCookie('appearance', 'light');
+    }
+    currentAppearance = getStoredAppearance();
+    applyTheme(currentAppearance);
+    mediaQuery()?.addEventListener('change', handleSystemThemeChange);
+}
+export function useAppearance() {
+    const appearance = useSyncExternalStore(
+        subscribe,
+        () => currentAppearance,
+        () => 'light',
+    );
+    const resolvedAppearance = isDarkMode(appearance) ? 'dark' : 'light';
+    const updateAppearance = (mode) => {
+        currentAppearance = mode;
+        localStorage.setItem('appearance', mode);
+        setCookie('appearance', mode);
+        applyTheme(mode);
+        notify();
+    };
+    return { appearance, resolvedAppearance, updateAppearance };
+}
