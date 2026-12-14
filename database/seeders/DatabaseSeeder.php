@@ -6,6 +6,7 @@ use App\Enums\AttemptStatus;
 use App\Enums\QuestionType;
 use App\Enums\QuizDifficulty;
 use App\Enums\QuizStatus;
+use App\Enums\UserRole;
 use App\Models\AttemptAnswer;
 use App\Models\Category;
 use App\Models\Option;
@@ -15,6 +16,7 @@ use App\Models\QuizAttempt;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
@@ -26,17 +28,45 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $admin = User::factory()->admin()->create([
-            'name' => 'Admin User',
-            'email' => 'admin@example.com',
-        ]);
+        $password = Hash::make('password');
 
-        $player = User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $admin = User::query()->firstOrCreate(
+            ['email' => 'admin@example.com'],
+            [
+                'name' => 'Admin User',
+                'role' => UserRole::Admin,
+                'email_verified_at' => now(),
+                'password' => $password,
+                'remember_token' => Str::random(10),
+            ],
+        );
 
-        $otherPlayers = User::factory(4)->create();
+        $player = User::query()->firstOrCreate(
+            ['email' => 'test@example.com'],
+            [
+                'name' => 'Test User',
+                'role' => UserRole::User,
+                'email_verified_at' => now(),
+                'password' => $password,
+                'remember_token' => Str::random(10),
+            ],
+        );
+
+        $otherPlayers = collect([
+            ['name' => 'Sophia Chen', 'email' => 'sophia@example.com'],
+            ['name' => 'Liam Patel', 'email' => 'liam@example.com'],
+            ['name' => 'Noah Kim', 'email' => 'noah@example.com'],
+            ['name' => 'Emma Rivera', 'email' => 'emma@example.com'],
+        ])->map(fn (array $data) => User::query()->firstOrCreate(
+            ['email' => $data['email']],
+            [
+                'name' => $data['name'],
+                'role' => UserRole::User,
+                'email_verified_at' => now(),
+                'password' => $password,
+                'remember_token' => Str::random(10),
+            ],
+        ));
 
         $categories = collect([
             [
@@ -69,7 +99,10 @@ class DatabaseSeeder extends Seeder
                 'description' => 'Science, geography, history, and everyday tech trivia.',
                 'color' => 'sky',
             ],
-        ])->map(fn (array $data) => Category::create($data))->keyBy('slug');
+        ])->map(fn (array $data) => Category::query()->firstOrCreate(
+            ['slug' => $data['slug']],
+            $data,
+        ))->keyBy('slug');
 
         $quizzesData = [
             [
@@ -390,45 +423,53 @@ class DatabaseSeeder extends Seeder
 
         foreach ($quizzesData as $quizData) {
             $category = $categories->get($quizData['category']);
-            $quiz = Quiz::create([
-                'category_id' => $category?->id,
-                'created_by' => $admin->id,
-                'title' => $quizData['title'],
-                'slug' => $quizData['slug'],
-                'description' => $quizData['description'],
-                'difficulty' => $quizData['difficulty'],
-                'status' => $quizData['status'],
-                'time_limit_minutes' => $quizData['time_limit_minutes'],
-                'passing_score' => $quizData['passing_score'],
-                'max_attempts' => $quizData['max_attempts'],
-                'shuffle_questions' => false,
-                'shuffle_options' => false,
-                'show_correct_answers' => true,
-                'allow_guest' => $quizData['allow_guest'],
-                'published_at' => $quizData['status'] === QuizStatus::Published ? now() : null,
-            ]);
+            $quiz = Quiz::query()->firstOrCreate(
+                ['slug' => $quizData['slug']],
+                [
+                    'category_id' => $category?->id,
+                    'created_by' => $admin->id,
+                    'title' => $quizData['title'],
+                    'description' => $quizData['description'],
+                    'difficulty' => $quizData['difficulty'],
+                    'status' => $quizData['status'],
+                    'time_limit_minutes' => $quizData['time_limit_minutes'],
+                    'passing_score' => $quizData['passing_score'],
+                    'max_attempts' => $quizData['max_attempts'],
+                    'shuffle_questions' => false,
+                    'shuffle_options' => false,
+                    'show_correct_answers' => true,
+                    'allow_guest' => $quizData['allow_guest'],
+                    'published_at' => $quizData['status'] === QuizStatus::Published ? now() : null,
+                ],
+            );
 
-            foreach ($quizData['questions'] as $qIndex => $questionData) {
-                $question = Question::create([
-                    'quiz_id' => $quiz->id,
-                    'question_text' => $questionData['question_text'],
-                    'type' => $questionData['type'],
-                    'points' => $questionData['points'],
-                    'explanation' => $questionData['explanation'],
-                    'order' => $qIndex + 1,
-                ]);
-
-                foreach ($questionData['options'] as $oIndex => $optionData) {
-                    Option::create([
-                        'question_id' => $question->id,
-                        'option_text' => $optionData['option_text'],
-                        'is_correct' => $optionData['is_correct'],
-                        'order' => $oIndex + 1,
+            if ($quiz->wasRecentlyCreated) {
+                foreach ($quizData['questions'] as $qIndex => $questionData) {
+                    $question = Question::create([
+                        'quiz_id' => $quiz->id,
+                        'question_text' => $questionData['question_text'],
+                        'type' => $questionData['type'],
+                        'points' => $questionData['points'],
+                        'explanation' => $questionData['explanation'],
+                        'order' => $qIndex + 1,
                     ]);
+
+                    foreach ($questionData['options'] as $oIndex => $optionData) {
+                        Option::create([
+                            'question_id' => $question->id,
+                            'option_text' => $optionData['option_text'],
+                            'is_correct' => $optionData['is_correct'],
+                            'order' => $oIndex + 1,
+                        ]);
+                    }
                 }
             }
 
             $seededQuizzes->push($quiz->load('questions.options'));
+        }
+
+        if (QuizAttempt::query()->exists()) {
+            return;
         }
 
         // Seed realistic completed attempts for leaderboard & dashboard
